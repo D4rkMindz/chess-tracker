@@ -5,7 +5,6 @@ All 8x8 board arrays use the index convention board[rank][file] with a1 = [0][0]
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 
@@ -43,8 +42,9 @@ class Calibration:
 
 @dataclass(frozen=True)
 class Observation:
-    """What the vision package sees on one photo: the input for the game tracker."""
-    photo: Path
+    """What the vision package sees on one photo or video frame: the input for the game tracker."""
+    # Where the image came from: the photo file name, or e.g. "frame 1234 @ 41.1s" for a video frame.
+    source: str
     # 8x8 bool, True where a piece stands.
     occupancy: np.ndarray
     # 8x8 int8 with EMPTY, WHITE or BLACK.

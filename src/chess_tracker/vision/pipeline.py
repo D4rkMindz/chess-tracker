@@ -19,10 +19,15 @@ from chess_tracker.vision.squares import (changed_mask, difference_image, lightn
 
 def calibrate(set_name: str, empty_path: Path, start_path: Path, board_set: BoardSet | None = None) -> Calibration:
     """Compute board outline, grid, orientation and colour threshold from the empty and the start photo of a set."""
+    return calibrate_images(set_name, load(empty_path), load(start_path), board_set)
+
+
+def calibrate_images(set_name: str, empty: np.ndarray, start: np.ndarray,
+                     board_set: BoardSet | None = None) -> Calibration:
+    """Same as calibrate, but from two images already scaled to work size (io.prepare), e.g. video frames."""
     board_set = board_set or BOARD_SETS[set_name]
     size = settings.warp_size
     mask_fn = MASKS[board_set.mask]
-    empty, start = load(empty_path), load(start_path)
 
     # Step 3 for the start photo: map it onto the empty photo.
     H_start, _, _ = align(empty, start)
@@ -59,7 +64,14 @@ def calibrate(set_name: str, empty_path: Path, start_path: Path, board_set: Boar
 
 def observe(path: Path, calib: Calibration) -> Observation:
     """Align one photo to the empty board and return occupancy and piece colour of all 64 squares."""
-    img = load(path)
+    return observe_image(load(path), calib, Path(path).name)
+
+
+def observe_image(img: np.ndarray, calib: Calibration, source: str) -> Observation:
+    """Same as observe, but for an image already scaled to work size (io.prepare), e.g. a video frame.
+
+    source names the image in the Observation, e.g. a file name or "frame 1234 @ 41.1s".
+    """
     # Step 3: align to the empty photo, then warp to the top-down board in one step.
     H, inliers, _ = align(calib.empty, img)
     board = warp_board(img, calib.board_transform @ H, calib.empty_board.shape[0])
@@ -73,6 +85,6 @@ def observe(path: Path, calib: Calibration) -> Observation:
     brightness = square_means(lightness(board), calib.xs, calib.ys, mask=changed_mask(diff))
     color = np.where(occupied, np.where(brightness > calib.color_threshold, WHITE, BLACK), EMPTY).astype(np.int8)
 
-    return Observation(photo=Path(path), occupancy=to_board(occupied, calib.rotation),
+    return Observation(source=source, occupancy=to_board(occupied, calib.rotation),
                        color=to_board(color, calib.rotation), score=to_board(score, calib.rotation),
                        inliers=inliers, board=board)
