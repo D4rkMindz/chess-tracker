@@ -70,7 +70,9 @@ def occupancy_threshold(scores: np.ndarray) -> float:
     """Return the score above which a square counts as occupied: the Otsu threshold of the log scores."""
     # Occupied scores spread widely (a dark piece on a light square differs much more than on a dark square).
     # Plain Otsu then splits the occupied squares into two groups; on the log scale empty and occupied separate.
-    return float(np.exp(otsu_threshold(np.log(np.maximum(scores, 1e-3)))))
+    thresholded = np.maximum(scores, 1e-2)
+    with_otsu = otsu_threshold(thresholded)
+    return float(np.exp(with_otsu))
 
 
 def lightness(board: np.ndarray) -> np.ndarray:
