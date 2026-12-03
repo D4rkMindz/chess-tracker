@@ -22,21 +22,26 @@ Then open a notebook in `notebooks/` with the `.venv` kernel. Run notebooks from
 Run the commands from the repository root. Each command calibrates on photo `0` (empty board) and photo `1` (start position) of one set, then prints the recognised board of every photo from `1` on.
 
 ```bash
-uv run python src/main.py --set crystal
-uv run python src/main.py --set wood-large
-uv run python src/main.py --set wood-small
+uv run chess-tracker --set crystal
+# or use: python -m chess_tracker ...
+uv run chess-tracker --set wood-large
+uv run chess-tracker --set wood-small
 ```
 
-The printed board shows rank 8 at the top: `W` = white piece, `B` = black piece, `.` = empty. Photos with fewer than 80 SIFT inliers are marked `UNRELIABLE`.
+The printed board shows rank 8 at the top: upper case = white piece, lower case = black piece (`P N B R Q K`), `.` = empty. Photos with fewer than 80 SIFT inliers are marked `UNRELIABLE`.
+
+Below each board the tracker prints the move it matched (SAN), `no move`, or `INVALID` with the reason. A photo is valid only if exactly one legal move explains every changed square and the classified piece on the target square. After an invalid photo the position is kept. The move table is written to `moves-<set>.csv`.
+
+Tracker self-check without photos: `PYTHONPATH=src uv run python tests/test_tracker.py`
 
 ### Debug images
 
 Add `--show` to open one debug image per photo: the warped board with the grid, the `a1` label and one circle per recognised piece (green = white, red = black). Close the window to continue with the next photo.
 
 ```bash
-uv run python src/main.py --set crystal --show
-uv run python src/main.py --set wood-large --show
-uv run python src/main.py --set wood-small --show
+uv run chess-tracker --set crystal --show
+uv run chess-tracker --set wood-large --show
+uv run chess-tracker --set wood-small --show
 ```
 
 ## Question
@@ -123,6 +128,14 @@ Open points: how to align the handheld photos (contrast detection or SIFT featur
 
 - **Joachim Wirth** – project coach
 - Module instructors: Thomas Koller, Joachim Wirth, Aljosa Smolic, Jan Svoboda
+
+## Troubleshooting
+
+Best option for everything to start with :)
+
+```bash
+rm -rf .venv/ && uv sync
+```
 
 ## License
 
