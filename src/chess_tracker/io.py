@@ -15,7 +15,9 @@ def photo_paths(folder: Path) -> list[Path]:
         """Turn a file name like "16-obstructed.jpeg" into the sort key (16, "obstructed"), so 10 sorts after 9."""
         number, _, suffix = p.stem.partition("-")
         return int(number), suffix
-    return sorted((p for p in folder.iterdir() if p.suffix.lower() in IMAGE_SUFFIXES), key=key)
+    # Only numbered photos belong to the sequence (skips e.g. wood-small/0_archive.jpg).
+    photos = (p for p in folder.iterdir() if p.suffix.lower() in IMAGE_SUFFIXES and p.stem.partition("-")[0].isdigit())
+    return sorted(photos, key=key)
 
 
 def set_photos(set_name: str) -> list[Path]:
