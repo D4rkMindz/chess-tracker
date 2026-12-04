@@ -34,6 +34,8 @@ Below each board the tracker prints the move it matched (SAN), `no move`, or `IN
 
 Tracker self-check without photos: `PYTHONPATH=src uv run python tests/test_tracker.py`
 
+Occupancy check on the start photo of every set: `PYTHONPATH=src uv run python tests/test_occupancy.py`
+
 ### Debug images
 
 Add `--show` to open one debug image per photo: the warped board with the grid, the `a1` label and one circle per recognised piece (green = white, red = black). Close the window to continue with the next photo.
