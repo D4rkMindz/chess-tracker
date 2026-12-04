@@ -3,8 +3,6 @@
 All 8x8 results here are in image-grid order (row 0 = top row of the warped board). orientation.to_board converts
 them to board coordinates.
 """
-from __future__ import annotations
-
 import cv2
 import numpy as np
 
@@ -72,7 +70,9 @@ def occupancy_threshold(scores: np.ndarray) -> float:
     """Return the score above which a square counts as occupied: the Otsu threshold of the log scores."""
     # Occupied scores spread widely (a dark piece on a light square differs much more than on a dark square).
     # Plain Otsu then splits the occupied squares into two groups; on the log scale empty and occupied separate.
-    return float(np.exp(otsu_threshold(np.log(np.maximum(scores, 1e-3)))))
+    # Clip at 1e-3 so that log never sees 0; exp turns the threshold back into a score.
+    log_scores = np.log(np.maximum(scores, 1e-3))
+    return float(np.exp(otsu_threshold(log_scores)))
 
 
 def lightness(board: np.ndarray) -> np.ndarray:

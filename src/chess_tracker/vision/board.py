@@ -1,6 +1,4 @@
 """Step 1: find the board outline and warp the board to a top-down square."""
-from __future__ import annotations
-
 from typing import Callable
 
 import cv2
@@ -70,7 +68,7 @@ def board_corners(img: np.ndarray, mask_fn: Callable[[np.ndarray], np.ndarray]) 
         # cv2.arcLength: perimeter of a contour; True means the contour is closed.
         # cv2.approxPolyDP: simplifies a contour to fewer points, each point may move at most epsilon pixels.
         approx = cv2.approxPolyDP(hull, eps * cv2.arcLength(hull, True), True)
-        if len(approx) == 4:
+        if approx.shape[0] == 4:
             return order_corners(approx)
     # Fallback when no tolerance gives 4 corners: use the smallest rotated rectangle around the hull.
     # cv2.minAreaRect: smallest rotated rectangle that encloses the points, as (centre, size, angle).
