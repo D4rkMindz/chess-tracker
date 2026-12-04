@@ -3,11 +3,9 @@
 # Run from the repository root: uv sync && uv run chess-tracker
 import argparse
 
-from pathlib import Path
-
 import numpy as np
 
-from chess_tracker.config import BOARD_SETS
+from chess_tracker.config import BOARD_SETS, PROJECT_ROOT
 from chess_tracker.game.tracker import Tracker
 from chess_tracker.io import set_photos
 from chess_tracker.types import BLACK, WHITE, Observation
@@ -19,10 +17,12 @@ MIN_INLIERS = 80
 
 def board_text(obs: Observation, types: np.ndarray) -> str:
     """Return the observed board as 8 text lines, rank 8 at the top: upper case = white, lower case = black, . = empty."""
+
     def symbol(rank: int, file: int) -> str:
         """Return the letter of one square, e.g. "N" for a white knight, "p" for a black pawn."""
         color = int(obs.color[rank, file])
         return types[rank, file] if color == WHITE else types[rank, file].lower() if color == BLACK else "."
+
     return "\n".join(
         f"{rank + 1} " + " ".join(symbol(rank, file) for file in range(8)) for rank in range(7, -1, -1)
     ) + "\n  a b c d e f g h"
@@ -62,6 +62,10 @@ def main() -> None:
             # Imported here, so matplotlib only loads when debug images are wanted.
             from chess_tracker.debug import draw_observation, show
             show([draw_observation(obs, calib)], [photo.name], size=6)
-    out = Path(f"moves-{args.set}.csv")
+    out_path = PROJECT_ROOT / "data" / "moves"
+    if not out_path.exists():
+        out_path.mkdir(parents=True)
+    out = out_path / f"{args.set}.csv"
+
     tracker.write_csv(out)
     print(f"move table written to {out}")

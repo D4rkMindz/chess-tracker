@@ -55,6 +55,8 @@ datasets/
 data/*
 !data/chess/
 !data/chess/*
+!data/moves/
+!data/moves/*
 
 # Trained models / checkpoints
 *.pt
