@@ -40,11 +40,17 @@ Occupancy check on the start photo of every set: `PYTHONPATH=src uv run python t
 
 ### Video
 
-Add `--video` to read a video instead of photos 1 and later. The video must show the board of the chosen set from above and start with the start position; calibration still uses photos 0 and 1 of the set. Every period in which the picture stays still for 1 s (the hand has left the board) gives one keyframe, which then runs through the same steps as a photo. The move table is written to `data/moves/<set>-<video name>.csv`. See [`docs/04_video-plan.md`](docs/04_video-plan.md).
+Add `--video` to read a video instead of photos 1 and later. The video must show the board of the chosen set from above and start with the start position; calibration uses photos 0 and 1 of the set (see below for calibrating from the video itself). Every period in which the picture stays still for 1 s (the hand has left the board) gives one keyframe, which then runs through the same steps as a photo. The move table is written to `data/moves/<set>-<video name>.csv`. See [`docs/04_video-plan.md`](docs/04_video-plan.md).
 
 ```bash
 uv run chess-tracker --set wood-large --video path/to/game.mp4
 uv run chess-tracker --set wood-large --video path/to/game.mp4 --out annotated.mp4
+```
+
+With `--calibrate-from-video`, photos 0 and 1 are not needed: the video starts with a few seconds of the empty board, then the pieces are set up. The first still period is taken as the empty board, the first later one where at least 54 of 64 squares match the start position as the start (`--set` still picks the board detection settings).
+
+```bash
+uv run chess-tracker --set wood-large --video path/to/game.mp4 --calibrate-from-video --out annotated.mp4
 ```
 
 With `--out`, an annotated video is written as well: the camera frame with time, motion state and the moves so far, the warped board of the last keyframe with the recognised pieces, and a diagram of the tracked position with the last move highlighted.

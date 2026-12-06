@@ -52,9 +52,12 @@ def process(name: str, image: np.ndarray, calib: Calibration, model: tuple, trac
     return obs
 
 
-def run_video(video: Path, calib: Calibration, model: tuple, tracker: Tracker, show: bool,
+def run_video(video: Path, set_name: str, calib: Calibration | None, tracker: Tracker, show: bool,
               out: Path | None) -> None:
-    """Process every keyframe of the video; with out, also write the annotated video there."""
+    """Process every keyframe of the video; with out, also write the annotated video there.
+
+    calib None: calibrate from the video itself, which must then start with the empty board (video_calibration).
+    """
     # Imported here, so the photo run does not depend on the video modules.
     import cv2
 
@@ -62,13 +65,24 @@ def run_video(video: Path, calib: Calibration, model: tuple, tracker: Tracker, s
     from chess_tracker.debug import draw_observation
     from chess_tracker.keyframes import KeyframeDetector
     from chess_tracker.video import SAMPLE_FPS, read_frames
+    from chess_tracker.video_calibration import VideoCalibrator
 
     # The output video shows every sampled frame, so it is sampled more densely to play smoothly.
     fps = OUTPUT_FPS if out is not None else SAMPLE_FPS
     detector, writer, warped, last = KeyframeDetector(), None, None, "waiting for the first still board"
+    calibrator = VideoCalibrator(set_name) if calib is None else None
+    # Step 7: the 32 pieces of the start position are the training examples for the piece types.
+    model = None if calib is None else train(observe(set_photos(set_name)[1], calib), calib)
     for frame in read_frames(video, sample_fps=fps):
         keyframe = detector.update(frame)
-        if keyframe is not None:
+        if keyframe is not None and calib is None:
+            calib = calibrator.update(keyframe)
+            if calib is None:
+                last = f"{keyframe.timestamp:.1f}s: " + ("empty board found, waiting for the start position"
+                                                       if calibrator.empty is keyframe else "setting up")
+            else:
+                model = train(observe_image(keyframe.image, calib, keyframe.source), calib)
+        if keyframe is not None and model is not None:
             obs = process(keyframe.source, keyframe.image, calib, model, tracker, show)
             if obs is not None:
                 # Turn the warped board so a1 is bottom-left, like the position diagram next to it.
@@ -96,34 +110,41 @@ def main() -> None:
     """Calibrate on photos 0 and 1 of the chosen set, then print the observed board of every photo from 1 on.
 
     With --video, the keyframes of the video take the place of the photos from 1 on. The video must show the board
-    of the chosen set and start with the start position; calibration still uses photos 0 and 1 of the set.
+    of the chosen set and start with the start position; calibration uses photos 0 and 1 of the set, or with
+    --calibrate-from-video the empty board and the start position at the beginning of the video.
     """
     parser = argparse.ArgumentParser(description="Recognise the board state on the photos of one chess set.")
     parser.add_argument("--set", required=True, choices=sorted(BOARD_SETS), help="folder name in data/chess")
     parser.add_argument("--video", type=Path, help="video of the same board, starting at the start position")
     parser.add_argument("--out", type=Path, help="with --video: write an annotated video to this .mp4 file")
+    parser.add_argument("--calibrate-from-video", action="store_true",
+                        help="with --video: the video starts with the empty board, then the start position; "
+                             "photos 0 and 1 of the set are not used")
     parser.add_argument("--show", action="store_true", help="show a debug image per photo")
     args = parser.parse_args()
-    if args.out is not None and args.video is None:
-        parser.error("--out needs --video")
+    if args.video is None and (args.out is not None or args.calibrate_from_video):
+        parser.error("--out and --calibrate-from-video need --video")
 
-    photos = set_photos(args.set)
-    calib = calibrate(args.set, photos[0], photos[1])
-    print(f"{args.set}: rotation {calib.rotation * 90}°, colour threshold {calib.color_threshold:.0f}")
-    if not calib.a1_dark:
-        print("warning: a1 is not a dark square - check the orientation or the board")
-    print()
-
-    # Step 7: the 32 pieces of the start photo are the training examples for the piece types.
-    model = train(observe(photos[1], calib), calib)
     tracker = Tracker()
-    if args.video is None:
-        # Photo 1 (start position) is included as a check: it must show ranks 1-2 white and 7-8 black.
-        for photo in photos[1:]:
-            process(photo.name, load(photo), calib, model, tracker, args.show)
+    if args.calibrate_from_video:
+        # The video itself shows the empty board first, then the start position.
+        run_video(args.video, args.set, None, tracker, args.show, args.out)
     else:
-        # A video replaces photos 1 and later: its first keyframe is the start position.
-        run_video(args.video, calib, model, tracker, args.show, args.out)
+        photos = set_photos(args.set)
+        calib = calibrate(args.set, photos[0], photos[1])
+        print(f"{args.set}: rotation {calib.rotation * 90}°, colour threshold {calib.color_threshold:.0f}")
+        if not calib.a1_dark:
+            print("warning: a1 is not a dark square - check the orientation or the board")
+        print()
+        if args.video is None:
+            # Step 7: the 32 pieces of the start photo are the training examples for the piece types.
+            model = train(observe(photos[1], calib), calib)
+            # Photo 1 (start position) is included as a check: it must show ranks 1-2 white and 7-8 black.
+            for photo in photos[1:]:
+                process(photo.name, load(photo), calib, model, tracker, args.show)
+        else:
+            # A video replaces photos 1 and later: its first keyframe is the start position.
+            run_video(args.video, args.set, calib, tracker, args.show, args.out)
     out_path = PROJECT_ROOT / "data" / "moves"
     if not out_path.exists():
         out_path.mkdir(parents=True)
