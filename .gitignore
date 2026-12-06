@@ -57,6 +57,8 @@ data/*
 !data/chess/*
 !data/moves/
 !data/moves/*
+!data/truth/
+!data/truth/*
 
 # Trained models / checkpoints
 *.pt
