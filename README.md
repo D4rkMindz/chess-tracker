@@ -57,6 +57,29 @@ If the board was set up with king and queen swapped (e.g. from the side whose pr
 
 With `--out`, an annotated video is written as well: the camera frame with time, motion state and the moves so far, the warped board of the last keyframe with the recognised pieces, and a diagram of the tracked position with the last move highlighted.
 
+#### Record a video
+
+1. Use one of the three boards (`wood-small`, `wood-large`, `crystal`). Hold the phone straight above the board, or put it on a stand, with the whole board in the picture. Held by hand works if the phone is kept still: rest the elbows on the table.
+2. Lock exposure and focus (iPhone: press and hold on the board until "AE/AF LOCK" appears). 1080p is enough. On iPhone, choose Settings → Camera → Formats → "Most Compatible".
+3. Set the board up the right way round: light square in the bottom-right corner of each player, queen on her own colour.
+4. Start recording. Optional: 3 s of the empty board first, then set up the pieces (needed for `--calibrate-from-video`). Otherwise start with the start position.
+5. Make one move, take the hand fully out of the picture, wait 2–3 s. Repeat. Put captured pieces outside the picture.
+6. Write down the moves you played.
+
+Do not commit the video (too large for GitHub).
+
+#### Check the result
+
+```bash
+uv run chess-tracker --set wood-small --video ~/Downloads/game.mp4 --out annotated.mp4
+```
+
+- **Terminal:** for every keyframe the recognised board and the move it chose (`-> Qg5`), or `INVALID` with the reason.
+- **`data/moves/<set>-<video name>.csv`:** one row per keyframe with time, move and position (FEN). Compare the `move` column with the moves you wrote down.
+- **`annotated.mp4`:** the recording with the recognised pieces (green = white, red = black) and the followed game next to it; easiest way to see whether every move was found.
+
+Example: `data/truth/wood-small-20261206_201718.csv` holds the moves of the first recording, and the tracker found all 7 (see [`docs/04_video-plan.md`](docs/04_video-plan.md), Results).
+
 Keyframe self-check without a video: `PYTHONPATH=src uv run python tests/test_keyframes.py`
 
 ### Debug images
