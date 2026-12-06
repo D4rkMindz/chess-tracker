@@ -39,6 +39,38 @@ def moved_share(before: np.ndarray, after: np.ndarray) -> float:
     return float((cv2.absdiff(before, after) > MOTION_PIXEL).mean())
 
 
+class KeyframeDetector:
+    """Takes sampled frames one by one and returns a keyframe when a still period has lasted stable_seconds."""
+
+    def __init__(self, stable_seconds: float = STABLE_SECONDS, motion_share: float = MOTION_SHARE) -> None:
+        self.stable_seconds = stable_seconds
+        self.motion_share = motion_share
+        self.previous: np.ndarray | None = None
+        # Start time of the current still period and its latest frames.
+        self.still_since = 0.0
+        self.recent: deque[Frame] = deque(maxlen=MEDIAN_FRAMES)
+        self.taken = False
+        # True while the last frame differed from the one before (e.g. a hand is moving), for the overlay.
+        self.moving = False
+
+    def update(self, frame: Frame) -> Frame | None:
+        """Add one frame; return the keyframe if this frame completes a still period, else None."""
+        small = motion_image(frame.image)
+        self.moving = self.previous is not None and moved_share(self.previous, small) > self.motion_share
+        if self.previous is None or self.moving:
+            # Something moves (or the video starts): a new still period can only begin with this frame.
+            self.still_since, self.taken = frame.timestamp, False
+            self.recent.clear()
+        self.previous = small
+        self.recent.append(frame)
+        if self.taken or frame.timestamp - self.still_since < self.stable_seconds:
+            return None
+        self.taken = True
+        # Median per pixel over the latest still frames; uint8 is the image type OpenCV expects.
+        image = np.median(np.stack([f.image for f in self.recent]), axis=0).astype(np.uint8)
+        return Frame(index=frame.index, timestamp=frame.timestamp, image=image)
+
+
 def keyframes(frames: Iterable[Frame], stable_seconds: float = STABLE_SECONDS,
               motion_share: float = MOTION_SHARE) -> Iterator[Frame]:
     """Yield one keyframe per period in which the picture stays still for stable_seconds.
@@ -47,21 +79,8 @@ def keyframes(frames: Iterable[Frame], stable_seconds: float = STABLE_SECONDS,
     period became long enough. A period without a move in between (a hand only hovered) also gives a keyframe;
     the tracker then reports "no move".
     """
-    previous = None
-    # Start time of the current still period and its latest frames.
-    still_since = None
-    recent: deque[Frame] = deque(maxlen=MEDIAN_FRAMES)
-    taken = False
+    detector = KeyframeDetector(stable_seconds, motion_share)
     for frame in frames:
-        small = motion_image(frame.image)
-        if previous is None or moved_share(previous, small) > motion_share:
-            # Something moves (or the video starts): a new still period can only begin with this frame.
-            still_since, taken = frame.timestamp, False
-            recent.clear()
-        previous = small
-        recent.append(frame)
-        if not taken and frame.timestamp - still_since >= stable_seconds:
-            taken = True
-            # Median per pixel over the latest still frames; uint8 is the image type OpenCV expects.
-            image = np.median(np.stack([f.image for f in recent]), axis=0).astype(np.uint8)
-            yield Frame(index=frame.index, timestamp=frame.timestamp, image=image)
+        keyframe = detector.update(frame)
+        if keyframe is not None:
+            yield keyframe

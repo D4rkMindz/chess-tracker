@@ -44,7 +44,10 @@ Add `--video` to read a video instead of photos 1 and later. The video must show
 
 ```bash
 uv run chess-tracker --set wood-large --video path/to/game.mp4
+uv run chess-tracker --set wood-large --video path/to/game.mp4 --out annotated.mp4
 ```
+
+With `--out`, an annotated video is written as well: the camera frame with time, motion state and the moves so far, the warped board of the last keyframe with the recognised pieces, and a diagram of the tracked position with the last move highlighted.
 
 Keyframe self-check without a video: `PYTHONPATH=src uv run python tests/test_keyframes.py`
 
