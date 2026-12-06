@@ -2,7 +2,23 @@
 
 This plan describes how the existing photo pipeline is extended to process a video recording (stretch goal in [`02_project-idea.md`](02_project-idea.md)). It builds on the steps in [`03_method-plan.md`](03_method-plan.md).
 
-## Current state
+## Status (06.12.2026)
+
+| Step | Status | Code |
+|---|---|---|
+| 1. Images instead of paths | done | `io.prepare`, `vision.observe_image`, `vision.calibrate_images` |
+| 2. Video reader | done | `video.read_frames` |
+| 3. Keyframe detection | done | `keyframes.KeyframeDetector` |
+| 3b. Tracker that tolerates vision errors | done (see below) | `game/tracker.py` |
+| 4. Calibration from the video | done | `video_calibration.py`, `--calibrate-from-video` |
+| 5. Handheld camera | not done, a stand is assumed | |
+| 6. Piece types | done by the team (`vision/pieces.py`), used only to break ties | |
+| 7. Annotated output video | done | `annotate.py`, `--out` |
+| 8. Evaluation | done on the photos, **no real video recorded yet** | `evaluation/metrics.py`, `data/truth/` |
+
+Everything video-related is tested only on videos simulated from the photos (photos held still, a moving shape as the hand). A real recording is the next step.
+
+## Starting point (before this plan)
 
 The pipeline works on a numbered sequence of photos per set (`0` = empty board, `1` = start position, then one photo per move):
 
@@ -46,11 +62,17 @@ New module `src/chess_tracker/video.py`:
 
 - **Motion score:** mean absolute difference between consecutive sampled frames (grayscale, downscaled, blurred). It is cheap, so SIFT does not run on every frame.
 - **State machine:** `STABLE → MOVING` (a hand enters) `→ STABLE` for N frames (~1 s). Then emit one keyframe: the median of the stable frames, which reduces noise.
-- **Validation** (same rule as the obstruction check in `03_method-plan.md`, step 5): compare the keyframe occupancy with the last accepted one.
-  - 0 changed squares: no move (hand only hovered), drop.
-  - 2–4 changed squares: one move, accept.
-  - more than 6 changed squares: still obstructed, reject.
-  - fewer than 80 SIFT inliers: reject.
+- **Validation:** ~~accept a keyframe if 2–4 squares changed against the last one~~. Measured on the photos, the vision changes 2–16 squares between two consecutive photos, so a fixed count rejects most real moves. Validation moved into the tracker (step 3b).
+
+### 3b. Tracker that tolerates vision errors
+
+Not in the first plan; needed because the tracker found 1 of 35 moves. `game/tracker.py` now:
+
+- scores every legal move and every pair of moves (for a skipped photo or keyframe) by how many squares disagree with the position after it, compared with the expected position, so one bad photo does not affect the next ones;
+- counts unsure squares less, using `Observation.occupied_margin` and `white_margin` (how far a square is from the occupancy and colour thresholds);
+- accepts a move if it explains at least 0.75 squares more than not moving (`MIN_GAIN`);
+- rejects a photo where more than 8 squares above the usual number disagree (hand over the board);
+- uses the piece types only to break ties (56% correct, against 90% for the colours).
 
 ### 4. Calibration
 
@@ -108,3 +130,27 @@ Needs agreement with the team before coding:
 4. Calibration B from the video
 5. Plug in the piece classifier and game tracker once available
 6. Evaluation on all three sets
+
+## Results
+
+Hand-labelled moves in `data/truth/`, scored with `uv run python -m chess_tracker.evaluation.metrics` (photos, 39 scored, 35 moves):
+
+| | Before | After |
+|---|---|---|
+| Squares (colour or empty) correct | 90% | 90% (vision unchanged) |
+| Piece types correct | 56% | 56% |
+| Moves found | 1/35 | 33/35 |
+| Wrong moves | 0 | 2 |
+| Tracked position correct | 4/39 photos | 33/39 photos |
+
+wood-large and wood-small are followed without error. Both crystal errors come from the photos: white castles with the king on b1 and the rook on c1, which is not a legal move; the tracker plays Rc1, where the rook stands. The crystal photos after that cannot be followed with legal moves and are not scored.
+
+Video, simulated from the wood-large photos: all 16 moves and a hand that hovers without a move are found (52 s video, 5 s without output video, 12 s with it).
+
+**Caveat:** `MIN_GAIN`, `OCCUPIED_UNIT` and `OBSTRUCTED_SQUARES` were chosen on the same photos they are measured on. New recordings should be labelled the same way before the numbers are trusted.
+
+## Next steps
+
+1. Record a real video per set: phone on a stand, exposure locked, empty board, setting up, about ten moves, a few hand hovers. Label the moves in `data/truth/`.
+2. Run it with `--calibrate-from-video --out` and compare with the labels; adjust `MOTION_SHARE` or `STABLE_SECONDS` in `keyframes.py` if keyframes are missed or doubled.
+3. If the vision stays the weak point: the black pawn on d6 in wood-large (dark piece on a dark square) is never detected; that is a step 5 (occupancy) problem in `vision/squares.py`.
