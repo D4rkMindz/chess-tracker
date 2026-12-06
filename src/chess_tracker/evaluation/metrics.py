@@ -43,6 +43,7 @@ class Score:
     moves: int = 0
     moves_found: int = 0
     wrong_moves: int = 0
+    missed_moves: int = 0
     positions_correct: int = 0
 
     def add(self, other: "Score") -> None:
@@ -58,6 +59,7 @@ class Score:
                 f"  piece types correct:              {pct(self.types_correct, self.pieces)}\n"
                 f"  moves found:                      {pct(self.moves_found, self.moves)}\n"
                 f"  wrong moves played:               {self.wrong_moves}\n"
+                f"  moves missed at the end:          {self.missed_moves}\n"
                 f"  tracked position correct:         {pct(self.positions_correct, self.photos)}")
 
 
@@ -80,7 +82,7 @@ def evaluate(set_name: str) -> Score:
         except AlignmentError:
             continue
         types = classify(obs, calib, model)
-        played = tracker.update(obs, types)["move"]
+        tracker.update(obs, types)
         score.photos += 1
         score.squares_correct += int((obs.color == color_grid(true_board)).sum())
         # Piece types only count where a piece stands and the vision found it.
@@ -88,12 +90,16 @@ def evaluate(set_name: str) -> Score:
         seen = (true_types != "") & obs.occupancy
         score.pieces += int((true_types != "").sum())
         score.types_correct += int((types[seen] == true_types[seen]).sum())
-        moves_played = [m for m in played.split() if m not in ("no", "move", "INVALID")]
-        if label != "-" and label.rstrip("+#") in [m.rstrip("+#") for m in moves_played]:
-            score.moves_found += 1
-            moves_played = [m for m in moves_played if m.rstrip("+#") != label.rstrip("+#")]
-        score.wrong_moves += len(moves_played)
         score.positions_correct += tracker.board.board_fen() == true_board.board_fen()
+    # Moves are compared by their place in the game, so a move found one photo late still counts. After the first
+    # wrong move the games differ, so every later move of the tracker counts as wrong too.
+    played, true = tracker.board.move_stack, true_board.move_stack
+    for i, move in enumerate(played):
+        if i < len(true) and move == true[i] and score.wrong_moves == 0:
+            score.moves_found += 1
+        else:
+            score.wrong_moves += 1
+    score.missed_moves = len(true) - score.moves_found
     return score
 
 
