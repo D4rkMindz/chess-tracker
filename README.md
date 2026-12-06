@@ -53,6 +53,8 @@ With `--calibrate-from-video`, photos 0 and 1 are not needed: the video starts w
 uv run chess-tracker --set wood-large --video path/to/game.mp4 --calibrate-from-video --out annotated.mp4
 ```
 
+If the board was set up with king and queen swapped (e.g. from the side whose printed letters say black), the colours alone look the same; the tracker follows the game on the board as seen and mirrored (a ↔ h) and keeps the one that fits better, and prints a note when that is the mirrored one.
+
 With `--out`, an annotated video is written as well: the camera frame with time, motion state and the moves so far, the warped board of the last keyframe with the recognised pieces, and a diagram of the tracked position with the last move highlighted.
 
 Keyframe self-check without a video: `PYTHONPATH=src uv run python tests/test_keyframes.py`

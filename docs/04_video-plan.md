@@ -10,13 +10,13 @@ This plan describes how the existing photo pipeline is extended to process a vid
 | 2. Video reader | done | `video.read_frames` |
 | 3. Keyframe detection | done | `keyframes.KeyframeDetector` |
 | 3b. Tracker that tolerates vision errors | done (see below) | `game/tracker.py` |
-| 4. Calibration from the video | done | `video_calibration.py`, `--calibrate-from-video` |
-| 5. Handheld camera | not done, a stand is assumed | |
+| 4. Calibration from the video | done; with photo calibration, the empty board is rebuilt in the light of the video | `video_calibration.py`, `--calibrate-from-video` |
+| 5. Handheld camera | works when held steadily (first recording), no extra code | |
 | 6. Piece types | done by the team (`vision/pieces.py`), used only to break ties | |
 | 7. Annotated output video | done | `annotate.py`, `--out` |
-| 8. Evaluation | done on the photos, **no real video recorded yet** | `evaluation/metrics.py`, `data/truth/` |
+| 8. Evaluation | done on the photos and one real video (labelled by hand, scored by hand) | `evaluation/metrics.py`, `data/truth/` |
 
-Everything video-related is tested only on videos simulated from the photos (photos held still, a moving shape as the hand). A real recording is the next step.
+Tested on videos simulated from the photos (photos held still, a moving shape as the hand) and on one real recording (see Results).
 
 ## Starting point (before this plan)
 
@@ -147,10 +147,23 @@ wood-large and wood-small are followed without error. Both crystal errors come f
 
 Video, simulated from the wood-large photos: all 16 moves and a hand that hovers without a move are found (52 s video, 5 s without output video, 12 s with it).
 
+### First real recording (06.12.2026)
+
+`20261206_201718.mp4`: wood-small, phone held by a second person, portrait 4320×7680, 37 s, dark room (the photos were taken in daylight). Starts with the start position, then 7 moves. Truth: `data/truth/wood-small-20261206_201718.csv`.
+
+| Problem found | Fix | Commit |
+|---|---|---|
+| Only 5 of 8 still periods gave a keyframe at 5 fps: the slow drift of the handheld phone adds up between two samples and crosses `MOTION_SHARE` | Sample at 10 fps (also without `--out`) | `8914846` |
+| Every square differed from the daylight empty-board photo: 47–50 pieces found, no move | Rebuild the empty board from the empty middle of the first keyframe (`relight`) | `8853f7d` |
+| King and queen swapped at setup (board set up from the "black" side by its printed letters): the queen move is not legal on the board as seen | Follow the game on the board as seen and mirrored, keep the better one (`MirrorTracker`) | `f35b060` |
+| Status text ran off the portrait frame; diagram mirrored against the camera picture | Full-width status bar, mirrored diagram | `228bbe3` |
+
+Result after the fixes: all 8 keyframes found, 31–33 pieces per keyframe, **7 of 7 moves correct** (`1. d4 e5 2. dxe5 Qg5 3. Bxg5 f5 4. e6`, named on the mirrored board), 46 s processing time for the 37 s video including the output video.
+
 **Caveat:** `MIN_GAIN`, `OCCUPIED_UNIT` and `OBSTRUCTED_SQUARES` were chosen on the same photos they are measured on. New recordings should be labelled the same way before the numbers are trusted.
 
 ## Next steps
 
-1. Record a real video per set: phone on a stand, exposure locked, empty board, setting up, about ten moves, a few hand hovers. Label the moves in `data/truth/`.
+1. Record more videos: the other two sets, a longer game, a few hand hovers without a move, and one with the empty board at the start for `--calibrate-from-video`. Set up the board with the light square on the right and the queen on her colour. Label the moves in `data/truth/`.
 2. Run it with `--calibrate-from-video --out` and compare with the labels; adjust `MOTION_SHARE` or `STABLE_SECONDS` in `keyframes.py` if keyframes are missed or doubled.
 3. If the vision stays the weak point: the black pawn on d6 in wood-large (dark piece on a dark square) is never detected; that is a step 5 (occupancy) problem in `vision/squares.py`.
