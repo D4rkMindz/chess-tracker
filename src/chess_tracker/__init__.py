@@ -63,22 +63,27 @@ def run_video(video: Path, set_name: str, calib: Calibration | None, tracker: Tr
     from chess_tracker.debug import draw_observation
     from chess_tracker.keyframes import KeyframeDetector
     from chess_tracker.video import SAMPLE_FPS, read_frames
-    from chess_tracker.video_calibration import VideoCalibrator
+    from chess_tracker.video_calibration import VideoCalibrator, relight
 
     # Same sampling with and without --out, so the output video never changes which keyframes are found.
     fps = SAMPLE_FPS
     detector, writer, warped, last = KeyframeDetector(), None, None, "waiting for the first still board"
     calibrator = VideoCalibrator(set_name) if calib is None else None
-    # Step 7: the 32 pieces of the start position are the training examples for the piece types.
-    model = None if calib is None else train(observe(set_photos(set_name)[1], calib), calib)
+    # Piece type model, trained once the start position is found.
+    model = None
     for frame in read_frames(video, sample_fps=fps):
         keyframe = detector.update(frame)
-        if keyframe is not None and calib is None:
-            calib = calibrator.update(keyframe)
+        if keyframe is not None and model is None:
+            if calibrator is None:
+                # Geometry from the photos; the first keyframe is the start position and gives the light of the video.
+                calib = relight(calib, keyframe.image)
+            else:
+                calib = calibrator.update(keyframe)
             if calib is None:
                 last = f"{keyframe.timestamp:.1f}s: " + ("empty board found, waiting for the start position"
                                                        if calibrator.empty is keyframe else "setting up")
             else:
+                # Step 7: the 32 pieces of the start position are the training examples for the piece types.
                 model = train(observe_image(keyframe.image, calib, keyframe.source), calib)
         if keyframe is not None and model is not None:
             obs = process(keyframe.source, keyframe.image, calib, model, tracker, show)

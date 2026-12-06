@@ -40,7 +40,7 @@ Occupancy check on the start photo of every set: `PYTHONPATH=src uv run python t
 
 ### Video
 
-Add `--video` to read a video instead of photos 1 and later. The video must show the board of the chosen set from above and start with the start position; calibration uses photos 0 and 1 of the set (see below for calibrating from the video itself). Every period in which the picture stays still for 1 s (the hand has left the board) gives one keyframe, which then runs through the same steps as a photo. The move table is written to `data/moves/<set>-<video name>.csv`. See [`docs/04_video-plan.md`](docs/04_video-plan.md).
+Add `--video` to read a video instead of photos 1 and later. The video must show the board of the chosen set from above and start with the start position. Board outline, grid and orientation come from photos 0 and 1 of the set; the empty board is rebuilt in the light of the video from the empty middle squares of the first keyframe, so the video may be recorded in a different light than the photos (see below for calibrating from the video itself). Every period in which the picture stays still for 1 s (the hand has left the board) gives one keyframe, which then runs through the same steps as a photo. The move table is written to `data/moves/<set>-<video name>.csv`. See [`docs/04_video-plan.md`](docs/04_video-plan.md).
 
 ```bash
 uv run chess-tracker --set wood-large --video path/to/game.mp4
