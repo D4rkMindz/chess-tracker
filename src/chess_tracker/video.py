@@ -9,8 +9,10 @@ import numpy as np
 
 from chess_tracker.io import prepare
 
-# Frames per second that are analysed. A hand needs longer than 0.2 s for a move, so 5 fps is enough.
-SAMPLE_FPS = 5.0
+# Frames per second that are analysed. The motion check compares consecutive frames, so a slow camera drift (phone
+# held by hand) adds up over a longer gap: at 5 fps it crossed keyframes.MOTION_SHARE and still periods were missed,
+# at 10 fps it stays below. 10 fps also plays smoothly as the annotated output video.
+SAMPLE_FPS = 10.0
 
 
 class VideoError(RuntimeError):

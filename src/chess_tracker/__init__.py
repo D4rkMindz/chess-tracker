@@ -14,8 +14,6 @@ from chess_tracker.vision import AlignmentError, calibrate, classify, observe, o
 
 # Photos with fewer RANSAC inliers are flagged as unreliable (see docs/03_method-plan.md, step 3).
 MIN_INLIERS = 80
-# Frames per second of the annotated output video.
-OUTPUT_FPS = 10.0
 
 
 def board_text(obs: Observation, types: np.ndarray) -> str:
@@ -67,8 +65,8 @@ def run_video(video: Path, set_name: str, calib: Calibration | None, tracker: Tr
     from chess_tracker.video import SAMPLE_FPS, read_frames
     from chess_tracker.video_calibration import VideoCalibrator
 
-    # The output video shows every sampled frame, so it is sampled more densely to play smoothly.
-    fps = OUTPUT_FPS if out is not None else SAMPLE_FPS
+    # Same sampling with and without --out, so the output video never changes which keyframes are found.
+    fps = SAMPLE_FPS
     detector, writer, warped, last = KeyframeDetector(), None, None, "waiting for the first still board"
     calibrator = VideoCalibrator(set_name) if calib is None else None
     # Step 7: the 32 pieces of the start position are the training examples for the piece types.
