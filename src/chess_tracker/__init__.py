@@ -98,7 +98,7 @@ def run_video(video: Path, set_name: str, calib: Calibration | None, tracker: Mi
         state = "hand / motion" if detector.moving else "board still"
         game = game_text(tracker.board, 60) + ("   (board read mirrored)" if tracker.mirrored else "")
         lines = [f"{frame.timestamp:6.1f}s   {state}   last: {last}", game]
-        image = compose(frame.image, warped, tracker.board, lines)
+        image = compose(frame.image, warped, tracker.board, lines, tracker.mirrored)
         if writer is None:
             # cv2.VideoWriter: writes frames to a video file; mp4v is a codec every OpenCV build can write.
             writer = cv2.VideoWriter(str(out), cv2.VideoWriter_fourcc(*"mp4v"), fps, (image.shape[1], image.shape[0]))

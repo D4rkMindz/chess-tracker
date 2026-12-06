@@ -1,7 +1,7 @@
 """Frames of the annotated output video (docs/04_video-plan.md, step 7).
 
-Layout: the camera frame on the left with a status bar, on the right the warped board of the last keyframe with the
-recognised pieces (top) and the position the tracker follows (bottom).
+Layout: the camera frame on the left, on the right the warped board of the last keyframe with the recognised pieces
+(top) and the position the tracker follows (bottom), a status bar across the full width below.
 """
 import chess
 import cv2
@@ -14,15 +14,20 @@ HIGHLIGHT = (80, 200, 255)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 
 
-def draw_position(board: chess.Board, size: int) -> np.ndarray:
-    """Return a size x size diagram of the position, a1 bottom-left, with the last move highlighted."""
+def draw_position(board: chess.Board, size: int, mirrored: bool = False) -> np.ndarray:
+    """Return a size x size diagram of the position, a1 bottom-left, with the last move highlighted.
+
+    mirrored: a1 bottom-right, for a game followed on the mirrored board (game.tracker.MirrorTracker), so the
+    diagram matches the camera picture.
+    """
     img = np.zeros((size, size, 3), np.uint8)
     cell = size / 8
     last = board.move_stack[-1] if board.move_stack else None
     for square in chess.SQUARES:
         file, rank = chess.square_file(square), chess.square_rank(square)
-        x0, y0 = int(file * cell), int((7 - rank) * cell)
-        x1, y1 = int((file + 1) * cell), int((8 - rank) * cell)
+        column = 7 - file if mirrored else file
+        x0, y0 = int(column * cell), int((7 - rank) * cell)
+        x1, y1 = int((column + 1) * cell), int((8 - rank) * cell)
         color = DARK if (file + rank) % 2 == 0 else LIGHT
         if last is not None and square in (last.from_square, last.to_square):
             color = HIGHLIGHT
@@ -44,10 +49,13 @@ def draw_position(board: chess.Board, size: int) -> np.ndarray:
 
 
 def status_bar(width: int, lines: list[str]) -> np.ndarray:
-    """Return a dark bar with one text line per entry."""
+    """Return a dark bar with one text line per entry, shrunk to fit the width."""
     bar = np.full((34 * len(lines) + 12, width, 3), 25, np.uint8)
     for i, line in enumerate(lines):
-        cv2.putText(bar, line, (12, 32 + 34 * i), FONT, 0.75, (240, 240, 240), 2, cv2.LINE_AA)
+        # cv2.getTextSize: the width a line would take at scale 0.75; shrink long lines so they stay inside.
+        (w, _), _ = cv2.getTextSize(line, FONT, 0.75, 2)
+        scale = min(0.75, 0.75 * (width - 24) / max(w, 1))
+        cv2.putText(bar, line, (12, 32 + 34 * i), FONT, scale, (240, 240, 240), 2, cv2.LINE_AA)
     return bar
 
 
@@ -57,14 +65,18 @@ def game_text(board: chess.Board, max_chars: int) -> str:
     return text if len(text) <= max_chars else "... " + text[-(max_chars - 4):]
 
 
-def compose(frame: np.ndarray, warped: np.ndarray | None, board: chess.Board, lines: list[str]) -> np.ndarray:
-    """Return one output frame: camera frame with status lines, warped board and tracked position."""
-    side = HEIGHT // 2
-    bar = status_bar(1, lines)
-    # Scale the camera frame so frame + status bar fill the output height.
-    scale = (HEIGHT - bar.shape[0]) / frame.shape[0]
-    left = cv2.resize(frame, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-    left = np.vstack([left, status_bar(left.shape[1], lines)])
+def compose(frame: np.ndarray, warped: np.ndarray | None, board: chess.Board, lines: list[str],
+            mirrored: bool = False) -> np.ndarray:
+    """Return one output frame: camera frame, warped board and tracked position, status lines below.
+
+    The status bar spans the full width: below a portrait phone video alone it is too narrow for the move list.
+    """
+    bar_height = status_bar(1, lines).shape[0]
+    side = (HEIGHT - bar_height) // 2
+    # Scale the camera frame to the height of the right column (two squares of side x side).
+    scale = 2 * side / frame.shape[0]
+    left = cv2.resize(frame, (round(frame.shape[1] * scale), 2 * side), interpolation=cv2.INTER_AREA)
     top = cv2.resize(warped, (side, side)) if warped is not None else np.full((side, side, 3), 40, np.uint8)
-    right = np.vstack([top, draw_position(board, side)])
-    return np.hstack([left, right])
+    right = np.vstack([top, draw_position(board, side, mirrored)])
+    pictures = np.hstack([left, right])
+    return np.vstack([pictures, status_bar(pictures.shape[1], lines)])
