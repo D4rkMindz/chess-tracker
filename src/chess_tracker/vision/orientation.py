@@ -3,8 +3,6 @@
 Image grid: 8x8 array in the order of the warped board image, row 0 = top row of the image.
 Board coordinates: board[rank][file] with a1 = [0][0] (see chess_tracker.types).
 """
-from __future__ import annotations
-
 import numpy as np
 
 
@@ -14,7 +12,7 @@ def find_rotation(piece_brightness: np.ndarray) -> int:
     for k in range(4):
         pieces = np.rot90(piece_brightness, k)
         # In the start position the white pieces fill the bottom two rows, the black pieces the top two.
-        scores.append(np.nanmean(pieces[6:]) - np.nanmean(pieces[:2]))
+        scores.append(np.nanmean(pieces[-2:]) - np.nanmean(pieces[:2]))
     return int(np.nanargmax(scores))
 
 
