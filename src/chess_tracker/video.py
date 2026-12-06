@@ -1,6 +1,4 @@
 """Reading frames from a video file or a camera (docs/04_video-plan.md, step 2)."""
-from __future__ import annotations
-
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass

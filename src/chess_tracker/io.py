@@ -1,7 +1,4 @@
 """Loading the photos of a chess set."""
-from __future__ import annotations
-
-import re
 from pathlib import Path
 
 import cv2
@@ -10,21 +7,16 @@ import numpy as np
 from chess_tracker.config import settings
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
-# Photo file name without suffix: the sequence number, optionally followed by "-" and a note.
-PHOTO_NAME = re.compile(r"\d+(-.*)?")
 
 
 def photo_paths(folder: Path) -> list[Path]:
-    """Return the photos of one set in sequence order (0 = empty board, 1 = start position, ...).
-
-    Only file names of the form "<number>" or "<number>-<note>" count, e.g. "5.jpg" or "16-obstructed.jpeg".
-    Other images in the folder (e.g. "0_archive.jpg") are skipped.
-    """
+    """Return the photos of one set in sequence order (0 = empty board, 1 = start position, ...)."""
     def key(p: Path) -> tuple[int, str]:
         """Turn a file name like "16-obstructed.jpeg" into the sort key (16, "obstructed"), so 10 sorts after 9."""
         number, _, suffix = p.stem.partition("-")
         return int(number), suffix
-    photos = [p for p in folder.iterdir() if p.suffix.lower() in IMAGE_SUFFIXES and PHOTO_NAME.fullmatch(p.stem)]
+    # Only numbered photos belong to the sequence (skips e.g. wood-small/0_archive.jpg).
+    photos = (p for p in folder.iterdir() if p.suffix.lower() in IMAGE_SUFFIXES and p.stem.partition("-")[0].isdigit())
     return sorted(photos, key=key)
 
 
