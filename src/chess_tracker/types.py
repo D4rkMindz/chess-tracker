@@ -53,3 +53,9 @@ class Observation:
     inliers: int
     # Warped top-down board of this photo, for debug images. Not rotated to board coordinates.
     board: np.ndarray
+    # 8x8 float, how sure the occupancy decision is: log(score / occupancy threshold). Positive = occupied,
+    # around 0 = unsure. None if not computed (e.g. in tests); the tracker then uses occupancy and color only.
+    occupied_margin: np.ndarray | None = None
+    # 8x8 float, lightness of the changed pixels minus the colour threshold. Positive = white, negative = black,
+    # NaN where no pixel changed.
+    white_margin: np.ndarray | None = None

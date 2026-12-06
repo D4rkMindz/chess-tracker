@@ -33,16 +33,14 @@ assert t.update(obs_after())["move"] == "no move"  # unchanged board
 assert t.update(obs_after("e4"), types_of("e4"))["move"] == "e4"
 assert t.update(obs_after("e4", "d5"), types_of("e4", "d5"))["move"] == "d5"
 assert t.update(obs_after("e4", "d5", "exd5"), types_of("e4", "d5", "exd5"))["move"] == "exd5"  # capture
-# Colours jump two moves at once: invalid, state is kept.
-fen = t.board.fen()
+# Colours jump two moves at once (a photo or keyframe was missed): both moves are found.
 row = t.update(obs_after("e4", "d5", "exd5", "Nf6", "Nf3"))
-assert row["move"] == "INVALID" and t.board.fen() == fen, row
-# Right colours, wrong classified piece on the to-square: invalid.
-bad = types_of("e4", "d5", "exd5", "Qxd5")
+assert row["move"] == "Nf6 Nf3", row
+# Right colours, wrong classified piece on the to-square: the colours decide, because the classifier is far less
+# reliable (56% of the piece types correct on our photos, against 90% of the colours).
+bad = types_of("e4", "d5", "exd5", "Nf6", "Nf3", "Nxd5")
 bad[4, 3] = "P"
-row = t.update(obs_after("e4", "d5", "exd5", "Qxd5"), bad)
-assert row["move"] == "INVALID" and "looks like P" in row["reason"], row
-assert t.update(obs_after("e4", "d5", "exd5", "Qxd5"), types_of("e4", "d5", "exd5", "Qxd5"))["move"] == "Qxd5"
+assert t.update(obs_after("e4", "d5", "exd5", "Nf6", "Nf3", "Nxd5"), bad)["move"] == "Nxd5"
 # Castling changes 4 squares and still matches as one move.
 t2 = Tracker()
 moves = ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "O-O"]
@@ -52,7 +50,7 @@ for i in range(len(moves)):
 assert row["move"] == "O-O", row
 print("tracker self-check passed")
 
-# A square the vision gets wrong in every photo cancels out, because changes count against the last observation.
+# A square the vision gets wrong in every photo adds the same cost to every candidate, so it cancels out.
 t3 = Tracker()
 noisy = obs_after()
 noisy.color[3, 7] = 1  # false white piece on h4
@@ -61,3 +59,29 @@ moved = obs_after("e4")
 moved.color[3, 7] = 1
 assert t3.update(moved)["move"] == "e4"
 print("noise self-check passed")
+
+# One bad photo does not affect the following ones: each photo is compared with the expected position.
+t4 = Tracker()
+t4.update(obs_after())
+garbage = obs_after("e4")
+garbage.color[2:6] = 1  # 32 squares wrong, e.g. a hand over the board
+row = t4.update(garbage)
+assert row["move"] == "INVALID" and "obstructed" in row["reason"], row
+assert t4.update(obs_after("e4", "e5"))["move"] == "e4 e5"
+print("recovery self-check passed")
+
+# With margins, a square the vision is unsure about counts less. The black pawn arrives on d6, but the vision only
+# barely sees it (margin -0.1, so occupancy says empty, a few dark pixels changed); d5 is clearly empty.
+# d6 still wins over d5. Like the black pawn on d6 in wood-large, which occupancy never finds.
+seen = obs_after("e4", "d6")
+seen.color[5, 3] = 0
+occupied_margin = np.where(seen.color != 0, 1.0, -1.0)
+occupied_margin[5, 3] = -0.1
+white_margin = np.where(seen.color == 1, 40.0, np.where(seen.color == -1, -40.0, np.nan))
+white_margin[5, 3] = -40.0  # the few changed pixels on d6 are dark
+soft = Observation(source="x.jpg", occupancy=seen.color != 0, color=seen.color, score=None, inliers=0, board=None,
+                   occupied_margin=occupied_margin, white_margin=white_margin)
+t5 = Tracker()
+assert t5.update(obs_after("e4"))["move"] == "e4"
+assert t5.update(soft)["move"] == "d6"
+print("margin self-check passed")

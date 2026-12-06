@@ -30,7 +30,9 @@ uv run chess-tracker --set wood-small
 
 The printed board shows rank 8 at the top: upper case = white piece, lower case = black piece (`P N B R Q K`), `.` = empty. Photos with fewer than 80 SIFT inliers are marked `UNRELIABLE`.
 
-Below each board the tracker prints the move it matched (SAN), `no move`, or `INVALID` with the reason. A photo is valid only if exactly one legal move explains every changed square and the classified piece on the target square. After an invalid photo the position is kept. The move table is written to `data/moves/<set>.csv`.
+Below each board the tracker prints the move it matched (SAN), two moves if a photo was skipped, `no move`, or `INVALID` with the reason. The tracker picks the legal move (or pair of moves) whose position disagrees with the fewest squares of the photo; squares the vision is unsure about count less, the classified piece types only decide ties. A move must explain at least 0.75 squares more than not moving, and a photo where more than 8 squares above the usual number disagree (e.g. a hand over the board) is rejected. After an invalid photo the position is kept, and the next photo is again compared with the expected position. The move table is written to `data/moves/<set>.csv`.
+
+Evaluation against the hand-labelled moves in `data/truth/`: `uv run python -m chess_tracker.evaluation.metrics`
 
 Tracker self-check without photos: `PYTHONPATH=src uv run python tests/test_tracker.py`
 

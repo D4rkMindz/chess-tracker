@@ -77,7 +77,8 @@ def observe_image(img: np.ndarray, calib: Calibration, source: str) -> Observati
     # Step 5: occupancy = squares whose mean difference to the empty board is above the threshold of this photo.
     diff = difference_image(board, calib.empty_board)
     score = square_means(diff, calib.xs, calib.ys)
-    occupied = score > occupancy_threshold(score)
+    threshold = occupancy_threshold(score)
+    occupied = score > threshold
 
     # Step 6: colour = mean lightness of the changed pixels on an occupied square, against the start-photo threshold.
     brightness = square_means(lightness(board), calib.xs, calib.ys, mask=changed_mask(diff))
@@ -85,4 +86,7 @@ def observe_image(img: np.ndarray, calib: Calibration, source: str) -> Observati
 
     return Observation(source=source, occupancy=to_board(occupied, calib.rotation),
                        color=to_board(color, calib.rotation), score=to_board(score, calib.rotation),
-                       inliers=inliers, board=board)
+                       inliers=inliers, board=board,
+                       # How far each square is from the two decisions, so the tracker can weigh unsure squares less.
+                       occupied_margin=to_board(np.log(np.maximum(score, 1e-3) / threshold), calib.rotation),
+                       white_margin=to_board(brightness - calib.color_threshold, calib.rotation))
