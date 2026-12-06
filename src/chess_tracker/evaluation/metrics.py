@@ -12,7 +12,7 @@ import chess
 import numpy as np
 
 from chess_tracker.config import BOARD_SETS, PROJECT_ROOT
-from chess_tracker.game.tracker import Tracker, color_grid
+from chess_tracker.game.tracker import MirrorTracker, color_grid
 from chess_tracker.io import set_photos
 from chess_tracker.vision import AlignmentError, calibrate, classify, observe, train
 
@@ -69,7 +69,7 @@ def evaluate(set_name: str) -> Score:
     photos = set_photos(set_name)
     calib = calibrate(set_name, photos[0], photos[1])
     model = train(observe(photos[1], calib), calib)
-    tracker, true_board, score = Tracker(), chess.Board(), Score()
+    tracker, true_board, score = MirrorTracker(), chess.Board(), Score()
     for photo in photos[1:]:
         label = truth[photo.name]
         if label == "?":

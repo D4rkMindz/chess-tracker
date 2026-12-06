@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from chess_tracker.config import BOARD_SETS, PROJECT_ROOT
-from chess_tracker.game.tracker import Tracker
+from chess_tracker.game.tracker import MirrorTracker
 from chess_tracker.io import load, set_photos
 from chess_tracker.types import BLACK, WHITE, Calibration, Observation
 from chess_tracker.vision import AlignmentError, calibrate, classify, observe, observe_image, train
@@ -29,7 +29,7 @@ def board_text(obs: Observation, types: np.ndarray) -> str:
     ) + "\n  a b c d e f g h"
 
 
-def process(name: str, image: np.ndarray, calib: Calibration, model: tuple, tracker: Tracker,
+def process(name: str, image: np.ndarray, calib: Calibration, model: tuple, tracker: MirrorTracker,
             show: bool) -> Observation | None:
     """Recognise one photo or keyframe, update the tracker and print the result. None if alignment failed."""
     try:
@@ -50,7 +50,7 @@ def process(name: str, image: np.ndarray, calib: Calibration, model: tuple, trac
     return obs
 
 
-def run_video(video: Path, set_name: str, calib: Calibration | None, tracker: Tracker, show: bool,
+def run_video(video: Path, set_name: str, calib: Calibration | None, tracker: MirrorTracker, show: bool,
               out: Path | None) -> None:
     """Process every keyframe of the video; with out, also write the annotated video there.
 
@@ -96,7 +96,8 @@ def run_video(video: Path, set_name: str, calib: Calibration | None, tracker: Tr
         if out is None:
             continue
         state = "hand / motion" if detector.moving else "board still"
-        lines = [f"{frame.timestamp:6.1f}s   {state}   last: {last}", game_text(tracker.board, 60)]
+        game = game_text(tracker.board, 60) + ("   (board read mirrored)" if tracker.mirrored else "")
+        lines = [f"{frame.timestamp:6.1f}s   {state}   last: {last}", game]
         image = compose(frame.image, warped, tracker.board, lines)
         if writer is None:
             # cv2.VideoWriter: writes frames to a video file; mp4v is a codec every OpenCV build can write.
@@ -128,7 +129,7 @@ def main() -> None:
     if args.video is None and (args.out is not None or args.calibrate_from_video):
         parser.error("--out and --calibrate-from-video need --video")
 
-    tracker = Tracker()
+    tracker = MirrorTracker()
     if args.calibrate_from_video:
         # The video itself shows the empty board first, then the start position.
         run_video(args.video, args.set, None, tracker, args.show, args.out)
@@ -153,5 +154,8 @@ def main() -> None:
         out_path.mkdir(parents=True)
     out = out_path / (f"{args.set}-{args.video.stem}.csv" if args.video else f"{args.set}.csv")
 
+    if tracker.mirrored:
+        print("note: the moves fit the board mirrored (a <-> h) better, e.g. king and queen swapped at setup; "
+              "moves are named on the mirrored board")
     tracker.write_csv(out)
     print(f"move table written to {out}")

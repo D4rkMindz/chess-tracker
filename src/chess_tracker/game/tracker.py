@@ -7,6 +7,7 @@ do not change which candidate wins. Because every observation is compared with t
 expected position and not with the previous observation, one bad photo does not affect the following ones.
 """
 import csv
+import dataclasses
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -173,3 +174,57 @@ class Tracker:
             writer = csv.DictWriter(f, fieldnames=["photo", "move", "reason", "mismatch", "fen"])
             writer.writeheader()
             writer.writerows(self.rows)
+
+
+def mirror_files(obs: Observation) -> Observation:
+    """Return the observation with the files mirrored (a <-> h): the board as if set up with king and queen swapped."""
+    def flip(grid: np.ndarray | None) -> np.ndarray | None:
+        return None if grid is None else np.fliplr(grid).copy()
+    return dataclasses.replace(obs, occupancy=flip(obs.occupancy), color=flip(obs.color), score=flip(obs.score),
+                               occupied_margin=flip(obs.occupied_margin), white_margin=flip(obs.white_margin))
+
+
+class MirrorTracker:
+    """Follows the game on the board as seen and mirrored (a <-> h), and reports the one that fits better.
+
+    The vision finds the orientation from the piece colours alone (white at the bottom), so it cannot tell whether
+    king and queen were set up on the d- or the e-file. On the first video recording the board was set up from the
+    "black" side by its printed letters: king and queen swapped, a1 a light square. In the board as seen, the first
+    queen move is then not legal; mirrored, the same game is an ordinary game from the start position.
+    Both games run side by side; the better one has fewer invalid observations, then fewer disagreeing squares.
+    As long as both fit equally well (every symmetric opening), the board as seen is reported.
+    """
+
+    def __init__(self) -> None:
+        self.as_seen, self.mirror = Tracker(), Tracker()
+
+    @property
+    def best(self) -> Tracker:
+        """Return the tracker that fits the observations so far better; the board as seen on a tie."""
+        def misfit(tracker: Tracker) -> tuple[int, int]:
+            rows = tracker.rows
+            return sum(row["move"] == "INVALID" for row in rows), sum(row["mismatch"] for row in rows)
+        return self.mirror if misfit(self.mirror) < misfit(self.as_seen) else self.as_seen
+
+    @property
+    def mirrored(self) -> bool:
+        """Return True if the mirrored board fits better: its moves are then named in mirrored coordinates."""
+        return self.best is self.mirror
+
+    @property
+    def board(self) -> chess.Board:
+        return self.best.board
+
+    @property
+    def rows(self) -> list[dict]:
+        return self.best.rows
+
+    def update(self, obs: Observation, types: np.ndarray | None = None) -> dict:
+        """Update both games with the observation and return the result row of the better one."""
+        self.as_seen.update(obs, types)
+        self.mirror.update(mirror_files(obs), None if types is None else np.fliplr(types).copy())
+        return self.rows[-1]
+
+    def write_csv(self, path: Path) -> None:
+        """Write the result rows of the better game to a CSV file."""
+        self.best.write_csv(path)

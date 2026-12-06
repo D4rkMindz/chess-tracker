@@ -3,7 +3,7 @@
 import chess
 import numpy as np
 
-from chess_tracker.game.tracker import Tracker, color_grid
+from chess_tracker.game.tracker import MirrorTracker, Tracker, color_grid, mirror_files
 from chess_tracker.types import Observation
 
 
@@ -85,3 +85,19 @@ t5 = Tracker()
 assert t5.update(obs_after("e4"))["move"] == "e4"
 assert t5.update(soft)["move"] == "d6"
 print("margin self-check passed")
+
+# King and queen swapped at setup (board read mirrored, as on the first video). The camera sees the mirror image of
+# 1. d4 e5 2. dxe5 Qg5: on the board as seen, the queen move is not legal. MirrorTracker follows the mirrored game.
+game = ["d4", "e5", "dxe5", "Qg5"]
+t6 = MirrorTracker()
+t6.update(mirror_files(obs_after()))
+for i in range(len(game)):
+    t6.update(mirror_files(obs_after(*game[:i + 1])))
+assert t6.mirrored and [r["move"] for r in t6.rows[1:]] == game, t6.rows
+assert t6.as_seen.rows[-1]["move"] != "Qg5", t6.as_seen.rows
+# A normal game stays on the board as seen, also while both fit equally well.
+t7 = MirrorTracker()
+for i in range(len(game) + 1):
+    t7.update(obs_after(*game[:i]))
+assert not t7.mirrored and [r["move"] for r in t7.rows[1:]] == game, t7.rows
+print("mirror self-check passed")
