@@ -30,11 +30,57 @@ uv run chess-tracker --set wood-small
 
 The printed board shows rank 8 at the top: upper case = white piece, lower case = black piece (`P N B R Q K`), `.` = empty. Photos with fewer than 80 SIFT inliers are marked `UNRELIABLE`.
 
-Below each board the tracker prints the move it matched (SAN), `no move`, or `INVALID` with the reason. A photo is valid only if exactly one legal move explains every changed square and the classified piece on the target square. After an invalid photo the position is kept. The move table is written to `data/moves/<set>.csv`.
+Below each board the tracker prints the move it matched (SAN), two moves if a photo was skipped, `no move`, or `INVALID` with the reason. The tracker picks the legal move (or pair of moves) whose position disagrees with the fewest squares of the photo; squares the vision is unsure about count less, the classified piece types only decide ties. A move must explain at least 0.75 squares more than not moving, and a photo where more than 8 squares above the usual number disagree (e.g. a hand over the board) is rejected. After an invalid photo the position is kept, and the next photo is again compared with the expected position. The move table is written to `data/moves/<set>.csv`.
+
+Evaluation against the hand-labelled moves in `data/truth/`: `uv run python -m chess_tracker.evaluation.metrics`
 
 Tracker self-check without photos: `PYTHONPATH=src uv run python tests/test_tracker.py`
 
 Occupancy check on the start photo of every set: `PYTHONPATH=src uv run python tests/test_occupancy.py`
+
+### Video
+
+Add `--video` to read a video instead of photos 1 and later. The video must show the board of the chosen set from above and start with the start position. Board outline, grid and orientation come from photos 0 and 1 of the set; the empty board is rebuilt in the light of the video from the empty middle squares of the first keyframe, so the video may be recorded in a different light than the photos (see below for calibrating from the video itself). Every period in which the picture stays still for 1 s (the hand has left the board) gives one keyframe, which then runs through the same steps as a photo. The move table is written to `data/moves/<set>-<video name>.csv`. See [`docs/04_video-plan.md`](docs/04_video-plan.md).
+
+```bash
+uv run chess-tracker --set wood-large --video path/to/game.mp4
+uv run chess-tracker --set wood-large --video path/to/game.mp4 --out annotated.mp4
+```
+
+With `--calibrate-from-video`, photos 0 and 1 are not needed: the video starts with a few seconds of the empty board, then the pieces are set up. The first still period is taken as the empty board, the first later one where at least 54 of 64 squares match the start position as the start (`--set` still picks the board detection settings).
+
+```bash
+uv run chess-tracker --set wood-large --video path/to/game.mp4 --calibrate-from-video --out annotated.mp4
+```
+
+If the board was set up with king and queen swapped (e.g. from the side whose printed letters say black), the colours alone look the same; the tracker follows the game on the board as seen and mirrored (a ↔ h) and keeps the one that fits better, and prints a note when that is the mirrored one.
+
+With `--out`, an annotated video is written as well: the camera frame with time, motion state and the moves so far, the warped board of the last keyframe with the recognised pieces, and a diagram of the tracked position with the last move highlighted.
+
+#### Record a video
+
+1. Use one of the three boards (`wood-small`, `wood-large`, `crystal`). Hold the phone straight above the board, or put it on a stand, with the whole board in the picture. Held by hand works if the phone is kept still: rest the elbows on the table.
+2. Lock exposure and focus (iPhone: press and hold on the board until "AE/AF LOCK" appears). 1080p is enough. On iPhone, choose Settings → Camera → Formats → "Most Compatible".
+3. Set the board up the right way round: light square in the bottom-right corner of each player, queen on her own colour.
+4. Start recording. Optional: 3 s of the empty board first, then set up the pieces (needed for `--calibrate-from-video`). Otherwise start with the start position.
+5. Make one move, take the hand fully out of the picture, wait 2–3 s. Repeat. Put captured pieces outside the picture.
+6. Write down the moves you played.
+
+Do not commit the video (too large for GitHub).
+
+#### Check the result
+
+```bash
+uv run chess-tracker --set wood-small --video ~/Downloads/game.mp4 --out annotated.mp4
+```
+
+- **Terminal:** for every keyframe the recognised board and the move it chose (`-> Qg5`), or `INVALID` with the reason.
+- **`data/moves/<set>-<video name>.csv`:** one row per keyframe with time, move and position (FEN). Compare the `move` column with the moves you wrote down.
+- **`annotated.mp4`:** the recording with the recognised pieces (green = white, red = black) and the followed game next to it; easiest way to see whether every move was found.
+
+Example: `data/truth/wood-small-20261206_201718.csv` holds the moves of the first recording, and the tracker found all 7 (see [`docs/04_video-plan.md`](docs/04_video-plan.md), Results).
+
+Keyframe self-check without a video: `PYTHONPATH=src uv run python tests/test_keyframes.py`
 
 ### Debug images
 

@@ -3,7 +3,6 @@
 All 8x8 board arrays use the index convention board[rank][file] with a1 = [0][0], h1 = [0][7], a8 = [7][0].
 """
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 
@@ -41,8 +40,9 @@ class Calibration:
 
 @dataclass(frozen=True)
 class Observation:
-    """What the vision package sees on one photo: the input for the game tracker."""
-    photo: Path
+    """What the vision package sees on one photo or video frame: the input for the game tracker."""
+    # Where the image came from: the photo file name, or e.g. "frame 1234 @ 41.1s" for a video frame.
+    source: str
     # 8x8 bool, True where a piece stands.
     occupancy: np.ndarray
     # 8x8 int8 with EMPTY, WHITE or BLACK.
@@ -53,3 +53,9 @@ class Observation:
     inliers: int
     # Warped top-down board of this photo, for debug images. Not rotated to board coordinates.
     board: np.ndarray
+    # 8x8 float, how sure the occupancy decision is: log(score / occupancy threshold). Positive = occupied,
+    # around 0 = unsure. None if not computed (e.g. in tests); the tracker then uses occupancy and color only.
+    occupied_margin: np.ndarray | None = None
+    # 8x8 float, lightness of the changed pixels minus the colour threshold. Positive = white, negative = black,
+    # NaN where no pixel changed.
+    white_margin: np.ndarray | None = None

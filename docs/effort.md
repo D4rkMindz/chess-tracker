@@ -15,5 +15,27 @@
 | Activity                                    | Duration | Involved      | 
 |---------------------------------------------|----------|---------------|
 | Project documentation & Setup               | 2h       | BPF, SSC, NSF |
+| Experimentation with Classification| 3h       | SSC |
+| Planning turn tracking + Python Code| 5h       | SSC |
 | Experimentation with chessboard recognition | 2h       | BPF |
 | Piece Tracker| 4h       | BPF |
+
+## SW11
+
+| Activity   | Duration | Involved |
+|------------|----------|----------|
+| Video plan | 30m      | NSF      |
+
+## SW12
+
+| Activity                      | Duration | Involved |
+|-------------------------------|----------|----------|
+| Group Meeting - Code Review              | 1.5h       | BPF, SSC, NSF |
+| Video processing              | 3h       | NSF      |
+| Move tracker improvements     | 1h 30m   | NSF      |
+| Recording and testing a video | 1h       | NSF      |
+
+## SW13
+| Activity                      | Duration | Involved |
+|-------------------------------|----------|----------|
+| Code Review and Video Test              | 0.5h       | SSC |

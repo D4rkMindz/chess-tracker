@@ -25,12 +25,22 @@ def set_photos(set_name: str) -> list[Path]:
     return photo_paths(settings.data_dir / set_name)
 
 
-def load(path: Path, work_size: int | None = None) -> np.ndarray:
-    """Read an image from disk and scale it so its longest side is work_size pixels."""
-    work_size = work_size or settings.work_size
+def read(path: Path) -> np.ndarray:
+    """Read an image from disk at full resolution (BGR)."""
     img = cv2.imread(str(path))
     if img is None:
         raise FileNotFoundError(f"cannot read image: {path}")
+    return img
+
+
+def load(path: Path, work_size: int | None = None) -> np.ndarray:
+    """Read an image from disk and scale it so its longest side is work_size pixels."""
+    return prepare(read(path), work_size)
+
+
+def prepare(img: np.ndarray, work_size: int | None = None) -> np.ndarray:
+    """Scale an image (photo or video frame) so its longest side is work_size pixels."""
+    work_size = work_size or settings.work_size
     scale = work_size / max(img.shape[:2])
     # cv2.resize: scales an image; INTER_AREA averages neighbouring pixels, which looks cleanest when shrinking.
     return cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)

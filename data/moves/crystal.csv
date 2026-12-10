@@ -1,15 +1,15 @@
-photo,move,reason,fen
-1.jpg,no move,,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-2.jpg,INVALID,"no legal move fits the changed squares b1, a2, d2, d4",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-3.jpg,INVALID,"no legal move fits the changed squares b1, a2, d2, c4, d4, d5",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-4.jpg,INVALID,"no legal move fits the changed squares b1, c1, a2, d2, c4, d4, f4, d5",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-5.jpg,INVALID,"no legal move fits the changed squares b1, c1, a2, d2, d4, f4, d5, h5, h7",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-6.jpg,INVALID,"no legal move fits the changed squares c1, a2, c2, d2, b3, c3, c4, d4, f4, d5, h5, h7",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-7.jpg,INVALID,"no legal move fits the changed squares c1, a2, c2, d2, b3, c3, d4, f4, d5, h5, d6, h7, d8",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-8.jpg,INVALID,"no legal move fits the changed squares c1, a2, d2, b3, c3, d3, d4, f4, d5, h5, d6, d7, h7, d8",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-9.jpg,INVALID,"no legal move fits the changed squares c1, a2, c2, d2, b3, c3, d3, d4, f4, d5, h5, d6, h6, d7, h7, d8, h8",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-10.jpg,INVALID,"no legal move fits the changed squares a1, d1, e1, a2, c2, d2, b3, c3, d3, d4, f4, d5, h5, d6, h6, h7, d8, h8",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-11.jpg,INVALID,"no legal move fits the changed squares a1, d1, e1, c2, d2, b3, c3, d3, c4, d4, e4, f4, d5, h5, h6, h7, d8, h8",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-12.jpg,INVALID,"no legal move fits the changed squares a1, b1, d1, a2, c2, d2, g2, b3, c3, d3, g3, d4, f4, d5, h5, h6, d7, h7, d8, h8",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-13.jpg,INVALID,"no legal move fits the changed squares a1, d1, e1, c2, d2, g2, b3, c3, d3, g3, d4, f4, d5, h5, h6, h7, d8, e8, h8",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
-14.jpg,INVALID,"no legal move fits the changed squares a1, d1, e1, c2, d2, g2, b3, c3, d3, g3, h3, d4, f4, d5, h5, h6, h7, d8, e8, h8",rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+photo,move,reason,mismatch,fen
+1.jpg,no move,,2,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+2.jpg,d4,,0,rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1
+3.jpg,INVALID,unclear: the best move explains only 0.5 squares,2,rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1
+4.jpg,d5 Bf4,,3,rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq - 1 2
+5.jpg,h5,,1,rnbqkbnr/ppp1ppp1/8/3p3p/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 0 3
+6.jpg,Nc3,,4,rnbqkbnr/ppp1ppp1/8/3p3p/3P1B2/2N5/PPP1PPPP/R2QKBNR b KQkq - 1 3
+7.jpg,Qd6,,3,rnb1kbnr/ppp1ppp1/3q4/3p3p/3P1B2/2N5/PPP1PPPP/R2QKBNR w KQkq - 2 4
+8.jpg,INVALID,unclear: the best move explains only 0.5 squares,2,rnb1kbnr/ppp1ppp1/3q4/3p3p/3P1B2/2N5/PPP1PPPP/R2QKBNR w KQkq - 2 4
+9.jpg,Qd3 Rh6,,3,rnb1kbn1/ppp1ppp1/3q3r/3p3p/3P1B2/2NQ4/PPP1PPPP/R3KBNR w KQq - 4 5
+10.jpg,Rc1,,4,rnb1kbn1/ppp1ppp1/3q3r/3p3p/3P1B2/2NQ4/PPP1PPPP/2R1KBNR b Kq - 5 5
+11.jpg,Qxf4,,7,rnb1kbn1/ppp1ppp1/7r/3p3p/3P1q2/2NQ4/PPP1PPPP/2R1KBNR w Kq - 0 6
+12.jpg,g3,,3,rnb1kbn1/ppp1ppp1/7r/3p3p/3P1q2/2NQ2P1/PPP1PP1P/2R1KBNR b Kq - 0 6
+13.jpg,Kd7,,4,rnb2bn1/pppkppp1/7r/3p3p/3P1q2/2NQ2P1/PPP1PP1P/2R1KBNR w K - 1 7
+14.jpg,INVALID,unclear: the best move explains only 0.4 squares,6,rnb2bn1/pppkppp1/7r/3p3p/3P1q2/2NQ2P1/PPP1PP1P/2R1KBNR w K - 1 7
