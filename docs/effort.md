@@ -25,6 +25,7 @@
 | Activity   | Duration | Involved |
 |------------|----------|----------|
 | Video plan | 30m      | NSF      |
+| Piece Tracker| 1h       | BPF |
 
 ## SW12
 
@@ -39,3 +40,5 @@
 | Activity                      | Duration | Involved |
 |-------------------------------|----------|----------|
 | Code Review and Video Test              | 0.5h       | SSC |
+| Presentation              | 4h       | BPF |
+| Presentation              | 2h       | SSC |
