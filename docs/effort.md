@@ -25,6 +25,7 @@
 | Activity   | Duration | Involved |
 |------------|----------|----------|
 | Video plan | 30m      | NSF      |
+| Pipeline accepts images | 1h       | NSF      |
 | Piece Tracker| 1h       | BPF |
 
 ## SW12
@@ -42,3 +43,4 @@
 | Code Review and Video Test              | 0.5h       | SSC |
 | Presentation              | 4h       | BPF |
 | Presentation              | 2h       | SSC |
+| Presentation              | 4h       | NSF |
