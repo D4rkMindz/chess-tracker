@@ -98,6 +98,41 @@ uv run chess-tracker --set wood-small --camera 1 --calibrate-from-video --out li
 
 Camera self-check without a camera: `PYTHONPATH=src uv run python tests/test_camera.py`
 
+#### Live demo step by step (e.g. for the presentation)
+
+1. Get the code and install it (once; needs [uv](https://docs.astral.sh/uv/) and Git):
+
+   ```bash
+   git clone git@github.com:D4rkMindz/chess-tracker.git
+   cd chess-tracker
+   git checkout feat/live-camera
+   uv sync
+   ```
+
+   Already cloned? Then only `git fetch && git checkout feat/live-camera && git pull && uv sync`.
+
+2. Test with the laptop webcam first. This also triggers the macOS camera permission: allow it, then run the command again.
+
+   ```bash
+   uv run chess-tracker --set wood-small --camera 0
+   ```
+
+   A window with the camera picture must open. Press `q` in the window to stop.
+
+3. Plug in the document camera by USB and check in QuickTime that it is listed (File → New Movie Recording, arrow next to the record button). Put the **empty** board under it, the whole board in the picture, and don't move the camera any more.
+
+4. Start the demo. Use the set that is closest to the board you play on (`wood-small`, `wood-large` or `crystal`):
+
+   ```bash
+   uv run chess-tracker --set wood-small --camera 1 --calibrate-from-video --out demo.mp4
+   ```
+
+   If the window shows the laptop webcam instead, stop with `q` and try `--camera 2`.
+
+5. Leave the empty board still for 2–3 s (status bar: "empty board found"), then set up the pieces and take the hands away. Once the start position is recognised, play: one move, hand out of the picture, wait about 2 s, next move. Captured pieces go outside the picture.
+
+6. Press `q` to end. The moves are in the terminal and in `data/moves/wood-small-live-<date>_<time>.csv`, and the recording of the window is in `demo.mp4`.
+
 ### Debug images
 
 Add `--show` to open one debug image per photo: the warped board with the grid, the `a1` label and one circle per recognised piece (green = white, red = black). Close the window to continue with the next photo.
