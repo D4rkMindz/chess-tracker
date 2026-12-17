@@ -82,6 +82,22 @@ Example: `data/truth/wood-small-20261206_201718.csv` holds the moves of the firs
 
 Keyframe self-check without a video: `PYTHONPATH=src uv run python tests/test_keyframes.py`
 
+### Live camera
+
+Use `--camera N` instead of `--video` to follow a game live, e.g. with a webcam or a document camera (such as an ELMO visualiser) looking down at the board. A window shows the same picture as the annotated video: the camera, the recognised pieces and the game so far. Every move is also printed in the terminal as with `--video`. Press `q` or `Esc` in the window (or Ctrl+C in the terminal) to end the game. The move table is then written to `data/moves/<set>-live-<date>_<time>.csv`.
+
+```bash
+uv run chess-tracker --set wood-small --camera 1
+uv run chess-tracker --set wood-small --camera 1 --calibrate-from-video --out live.mp4
+```
+
+- **Camera number:** `0` is the built-in webcam of the laptop, a camera plugged in by USB is usually `1`. A document camera works if it shows up as a webcam: check in QuickTime (File → New Movie Recording, the arrow next to the record button) that it is listed. One that only has HDMI output needs an HDMI-to-USB capture stick.
+- **First run on macOS:** allow the terminal to use the camera (System Settings → Privacy & Security → Camera), then start it again.
+- **Setup:** the whole board in the picture, camera fixed. With `--calibrate-from-video`, show the empty board for 2–3 s first, then set up the pieces. Otherwise start with the start position on the board. After each move, take the hand out of the picture and wait about 2 s.
+- With `--out`, the window is also recorded as a video.
+
+Camera self-check without a camera: `PYTHONPATH=src uv run python tests/test_camera.py`
+
 ### Debug images
 
 Add `--show` to open one debug image per photo: the warped board with the grid, the `a1` label and one circle per recognised piece (green = white, red = black). Close the window to continue with the next photo.
